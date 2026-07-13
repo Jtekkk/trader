@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trading-bot"
+version = "0.0.1"
+description = "AI Trading Bot — event-driven, risk-gated execution loop (equities / Interactive Brokers)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+# Runtime deps are pinned deliberately (§11 dependency hygiene). Keep this list
+# minimal — Phase 0 needs only config validation + persistence + logging.
+dependencies = [
+    "pydantic==2.13.4",
+    "PyYAML==6.0.2",
+]
+
+[project.optional-dependencies]
+# Broker/data adapters land in Phase 1/5. Pinned here so the lockfile is stable
+# but not installed on the paper/foundations box until needed.
+ibkr = [
+    "ib-async==1.0.3",
+]
+dev = [
+    "pytest==9.1.1",
+    "ruff==0.14.4",
+]
+
+[project.scripts]
+trader = "bot.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"bot.db" = ["*.sql"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]  # line length handled by formatter; long SQL/log lines tolerated

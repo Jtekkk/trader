@@ -1,0 +1,51 @@
+# LIVE config TEMPLATE — equities / Interactive Brokers.
+#
+# ⚠ This is a redacted template. The real live config is provisioned on the
+#   production host ONLY and is never present on dev machines (§11, Appendix B).
+#   Secrets always come from the environment, never from this file.
+#
+# Pilot limits are intentionally tighter than paper (Appendix B / §17 Phase 8):
+# minimum size, 0.25% per-trade risk, before any scaling.
+
+env: live                        # live account (U…) required; loader enforces this
+instruments: [AAPL]              # start with a single instrument for the pilot
+timeframe: 5m
+
+data:
+  provider: ibkr
+  history_provider: ibkr
+  staleness_factor: 2
+
+strategy:
+  model_id: logreg_v1_2026-07-01
+  confidence_min: 0.65           # slightly tighter than paper
+  direction: long_only
+
+risk:
+  per_trade_risk: 0.0025         # 0.25% — pilot value (Appendix B)
+  atr_stop_mult: 2.0
+  atr_tp_mult: 3.0
+  time_stop_bars: 48
+  max_positions: 1               # one position during the pilot
+  max_gross_exposure: 1.0
+  daily_loss_limit: 0.02         # tighter than paper
+  max_drawdown: 0.10             # tighter than paper
+  cooldown_losses: 2
+  order_rate_per_min: 10
+  portfolio_heat_cap: 0.01
+
+execution:
+  broker: ibkr
+  ib_host: 127.0.0.1
+  ib_port: 7496                  # TWS live. Gateway live = 4001.
+  ib_client_id: 1
+  entry_order_type: limit
+  exit_order_type: market
+  tif: DAY
+
+ops:
+  reconcile_minutes: 5
+  heartbeat_seconds: 30
+  snapshot_minutes: 5
+  alert_channels: [slack, sms]
+  db_path: /var/lib/trader/live.db

@@ -1,0 +1,46 @@
+# Paper-trading config — equities / Interactive Brokers (spec §10).
+# Validated at startup by src/bot/config/schema.py; unknown or missing keys are
+# hard errors. Secrets are NOT here — they come from the environment (§11).
+
+env: paper                       # paper | live — separate credentials per env
+instruments: [AAPL, MSFT, SPY]
+timeframe: 5m
+
+data:
+  provider: ibkr                 # ibkr | polygon
+  history_provider: ibkr
+  staleness_factor: 2            # bar age > 2× timeframe → feed degraded (DQ-3)
+
+strategy:
+  model_id: logreg_v1_2026-07-01 # baseline first (§7.4); complexity must pay rent
+  confidence_min: 0.60           # below threshold → HOLD (§6.3 FR-SIG-03)
+  direction: long_only           # long_only | long_short (§8.5)
+
+risk:
+  per_trade_risk: 0.0075         # 0.75% of equity (§8.1)
+  atr_stop_mult: 2.0             # initial stop = entry ∓ 2·ATR(14) (§8.2)
+  atr_tp_mult: 3.0               # take-profit = entry ± 3·ATR(14)
+  time_stop_bars: 48             # exit after H bars if no barrier hit
+  max_positions: 3
+  max_gross_exposure: 1.0        # no leverage in v1
+  daily_loss_limit: 0.03         # halt new entries at −3% from day start
+  max_drawdown: 0.15             # kill switch at −15% from equity peak
+  cooldown_losses: 3             # 3 stop-outs on one name → pause it
+  order_rate_per_min: 10         # runaway-loop guard
+  portfolio_heat_cap: 0.03       # Σ risk-at-stop across open positions ≤ 3% E (§8.4)
+
+execution:
+  broker: ibkr
+  ib_host: 127.0.0.1
+  ib_port: 7497                  # TWS paper. Gateway paper = 4002.
+  ib_client_id: 1
+  entry_order_type: limit        # tolerate missed fills on entries (§9.4)
+  exit_order_type: market        # getting out matters more than price
+  tif: DAY                       # DAY orders expire at the close
+
+ops:
+  reconcile_minutes: 5           # reconcile vs. broker every 5 min (§9.3)
+  heartbeat_seconds: 30
+  snapshot_minutes: 5            # full state snapshot cadence (§4.5)
+  alert_channels: [slack, sms]
+  db_path: ./data/paper.db       # SQLite for v1 single-box

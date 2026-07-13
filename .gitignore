@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Secrets & local env — NEVER commit (§11)
+.env
+.env.*
+*.pem
+*.key
+config/live.local.yaml
+
+# Live config must never live on dev machines (§11). Keep the template only.
+# config/live.yaml is a redacted template; real live config is provisioned on the host.
+
+# Local state / databases (persisted state, not source)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+*.sqlite
+*.sqlite3
+
+# Model registry artifacts — gitignored, backed up separately (Appendix A)
+models/*
+!models/.gitkeep
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
