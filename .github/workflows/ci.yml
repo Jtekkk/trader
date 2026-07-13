@@ -1,0 +1,55 @@
+# CI pipeline (spec §14). Phase 0 subset: lint → tests → config-gate.
+# Later phases add leakage tests, the frozen reference backtest (blocks merge),
+# and nightly sandbox + chaos suites.
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Unit + integration tests
+        run: pytest
+
+      - name: Config gate (startup validation must pass with valid env)
+        env:
+          IBKR_ACCOUNT_ID: DU1234567
+          SLACK_WEBHOOK_URL: https://hooks.slack.example/T000/B000/abcdefghijklmnop
+          TWILIO_ACCOUNT_SID: ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          TWILIO_AUTH_TOKEN: authtoken0123456789abcdef0123456789
+          TWILIO_FROM_NUMBER: "+15005550006"
+          ALERT_SMS_TO: "+15005550009"
+        run: python -m bot.main --config config/paper.yaml --check
+
+      - name: Config gate must FAIL on env/credential mismatch
+        env:
+          IBKR_ACCOUNT_ID: U7654321   # live account under env: paper → must be rejected
+          SLACK_WEBHOOK_URL: https://hooks.slack.example/T000/B000/abcdefghijklmnop
+          TWILIO_ACCOUNT_SID: ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          TWILIO_AUTH_TOKEN: authtoken0123456789abcdef0123456789
+          TWILIO_FROM_NUMBER: "+15005550006"
+          ALERT_SMS_TO: "+15005550009"
+        run: |
+          if python -m bot.main --config config/paper.yaml --check; then
+            echo "ERROR: startup gate accepted a live account under env: paper" >&2
+            exit 1
+          fi
+          echo "OK: startup gate correctly rejected the mismatch"

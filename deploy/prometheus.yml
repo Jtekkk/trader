@@ -1,0 +1,11 @@
+# Prometheus scrape config (spec §15.4). The bot exposes the metric set from
+# §15.4 (bot_equity, bot_drawdown_pct, bot_loop_latency_seconds, …) once the
+# ops/metrics module lands (Phase 6). Alert rules are expressed against these
+# metrics, never against log greps.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: trading-bot
+    static_configs:
+      - targets: ["bot:9090"]
